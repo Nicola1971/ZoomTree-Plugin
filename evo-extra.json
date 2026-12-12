@@ -1,0 +1,9 @@
+{
+  "name": "ZoomTree",
+  "type": "plugin",
+  "name_in_evo": "ZoomTree",
+  "category": "Manager",
+  "description": "Zoom Evolution cms resource tree",
+  "author": "Nicola1971",
+  "image": "assets/plugins/ZoomTree/thumb.webp"
+}
