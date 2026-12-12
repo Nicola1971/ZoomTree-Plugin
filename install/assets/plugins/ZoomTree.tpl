@@ -5,7 +5,7 @@
  *
  * @author    Nicola Lambathakis http://www.tattoocms.it/
  * @category    plugin
- * @version    1.3.2
+ * @version    1.3.3
  * @license	 http://www.gnu.org/copyleft/gpl.html GNU Public License (GPL)
  * @internal    @events OnManagerTreePrerender
  * @internal    @properties &zoomElements= Zoom Elements In Tree :;list;yes,no;no &minVal= Min value of range:;string;1 &maxVal= Max value of range:;string;2 &rVal= Value of range:;string;1 &Step= Range step:;string;0.001 &showResetButton= Show Reset Button:;list;yes,no;yes &showSize= Show Font Size:;list;yes,no;no &marginBottom= Margin from Bottom:;string;20px &HideHscroll= Disable horizontal scrollbar :;list;yes,no;no;;not needed from evo1.4RC2 
@@ -22,18 +22,26 @@ $maxVal = isset($maxVal) ? $maxVal : '2';
 $rVal = isset($rVal) ? $rVal : '1';
 $Step = isset($Step) ? $Step : '0.001';
 $marginBottom = isset($marginBottom) ? $marginBottom : '20px';
-$ResetButton = '';	
-if ($showResetButton == yes) {
+$showResetButton = isset($showResetButton) ? $showResetButton : 'yes';
+$showSize = isset($showSize) ? $showSize : 'no';
+$HideHscroll = isset($HideHscroll) ? $HideHscroll : 'no';
+$zoomElements = isset($zoomElements) ? $zoomElements : 'no';
+$ResetButton = '';
+$TextSize = '';
+$HideScroll = '';
+$SetElements = '';
+$loadElements = '';
+if ($showResetButton == 'yes') {
 $ResetButton = '<a href="javascript:;" onclick="cleanLocalStorageReloadAll(\'my_evo_TfontSize\')" class="resetTree"><i class="fa fa-refresh"></i></a>';
 }
-if ($showSize == yes) {
+if ($showSize == 'yes') {
 $TextSize = '<span class="textsize"></span>';
 }
-if ($HideHscroll == yes) {
+if ($HideHscroll == 'yes') {
 $HideScroll = '#treeHolder, .ElementsInTree #tree .tab-page .panel-group .panel, .ElementsInTree #tree #tabDoc.tab-page>div {overflow-x: hidden!important;}
 a.node{overflow-x: hidden; text-overflow: ellipsis;}';
 }
-if ($zoomElements == yes) {
+if ($zoomElements == 'yes') {
 $SetElements = "
 		$('#tabTemp').css('font-size', TfontSize + 'em')
 		$('#tabTV').css('font-size', TfontSize + 'em')
