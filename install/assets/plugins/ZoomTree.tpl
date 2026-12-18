@@ -5,10 +5,10 @@
  *
  * @author    Nicola Lambathakis http://www.tattoocms.it/
  * @category    plugin
- * @version    2.0.2
+ * @version    2.0.3
  * @license	 http://www.gnu.org/copyleft/gpl.html GNU Public License (GPL)
  * @internal    @events OnManagerTreePrerender
- * @internal    @properties &minVal= Min value of range:;string;1 &maxVal= Max value of range:;string;2 &rVal= Value of range:;string;1 &Step= Range step:;string;0.05 &showResetButton= Show Reset Button:;list;yes,no;yes &showSize= Show Font Size:;list;yes,no;yes &marginBottom= Margin from Bottom:;string;0px
+ * @internal    @properties &zoomElements= Zoom Elements In Tree:;list;yes,no;yes &minVal= Min value of range:;string;1 &maxVal= Max value of range:;string;2 &rVal= Value of range:;string;1 &Step= Range step:;string;0.05 &showResetButton= Show Reset Button:;list;yes,no;yes &showSize= Show Font Size:;list;yes,no;yes &marginBottom= Margin from Bottom:;string;0px
  * @internal    @installset base
  * @internal    @modx_category Admin
  **/
@@ -23,6 +23,7 @@ $rVal            = isset($rVal) ? (float) $rVal : 1;
 $Step            = isset($Step) ? (float) $Step : 0.05;
 $showResetButton = isset($showResetButton) ? $showResetButton : 'yes';
 $showSize        = isset($showSize) ? $showSize : 'yes';
+$zoomElements    = isset($zoomElements) ? $zoomElements : 'yes';
 $marginBottom    = isset($marginBottom) ? $marginBottom : '0px';
 $marginBottom    = preg_match('/^\d+(\.\d+)?(px|em|rem|%)?$/', trim($marginBottom)) ? trim($marginBottom) : '0px';
 if ($Step <= 0) {
@@ -41,6 +42,14 @@ $ResetButton = '';
 if ($showResetButton == 'yes') {
     $ResetButton = '<button type="button" class="zt-btn zt-reset" title="Reset"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button>';
 }
+// ElementsInTree usa dimensioni fisse (13px per le voci, 0.8125rem per i titoli delle categorie):
+// le moltiplichiamo per il fattore di zoom
+$ElementsCss = '';
+if ($zoomElements == 'yes') {
+    $ElementsCss = '#tree .eltree { font-size: calc(13px * var(--zt-zoom, 1)) !important; }
+#tree #treePane .panel-title { font-size: calc(0.8125rem * var(--zt-zoom, 1)) !important; }';
+}
+
 $TextSize = '';
 if ($showSize == 'yes') {
     $TextSize = '<span class="zt-size"></span>';
@@ -68,6 +77,7 @@ $output = <<<HTML
 .zoomtree .zt-plus { font-size: 15px; }
 .zoomtree .rangeTree { flex: 1 1 auto; min-width: 40px; height: 4px; margin: 0; cursor: pointer; accent-color: #3c79c4; }
 .zoomtree .zt-size { min-width: 3.2em; text-align: right; font-variant-numeric: tabular-nums; }
+{$ElementsCss}
 .zt-scroll::after { content: ''; display: block; clear: both; height: var(--zt-pad, 50px); }
 .dark .zoomtree, .darkness .zoomtree { background: #2a2d33; border-top-color: #33363d; color: #a9a9a9; }
 .dark .zoomtree .zt-btn:hover, .darkness .zoomtree .zt-btn:hover { background: #3a3e45; color: #fff; }
@@ -101,6 +111,7 @@ jQuery(function (jq) {
     function apply(v, save) {
         v = clamp(v);
         tree.css('font-size', v + 'em');
+        treeBox.style.setProperty('--zt-zoom', v);
         range.val(v);
         bar.find('.zt-size').text(Math.round(v * 100) + '%');
         if (save) {
