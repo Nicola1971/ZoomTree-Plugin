@@ -5,7 +5,7 @@
  *
  * @author    Nicola Lambathakis http://www.tattoocms.it/
  * @category    plugin
- * @version    1.3.3
+ * @version    1.4.0
  * @license	 http://www.gnu.org/copyleft/gpl.html GNU Public License (GPL)
  * @internal    @events OnManagerTreePrerender
  * @internal    @properties &zoomElements= Zoom Elements In Tree :;list;yes,no;no &minVal= Min value of range:;string;1 &maxVal= Max value of range:;string;2 &rVal= Value of range:;string;1 &Step= Range step:;string;0.001 &showResetButton= Show Reset Button:;list;yes,no;yes &showSize= Show Font Size:;list;yes,no;no &marginBottom= Margin from Bottom:;string;20px &HideHscroll= Disable horizontal scrollbar :;list;yes,no;no;;not needed from evo1.4RC2 
@@ -13,7 +13,7 @@
  * @internal    @modx_category Admin
  **/
 // run event
-$e = &$modx->Event;
+$e = &$modx->event;
 $output ='';
 switch($e->name) {
 case 'OnManagerTreePrerender':
@@ -61,6 +61,8 @@ $loadElements = "
 $output = "
 <script>
 jQuery(document).ready(function($) {
+    // Evo 1.4: #treeRoot - Evo 3.x: #treeRoot0 (solo la radice: i sotto-nodi .treeRoot ereditano)
+    var treeSel = '#treeRoot, #treeRoot0';
      var TfontSize;
     // Get text size
     var my_evo_TfontSize = localStorage.getItem('my_evo_TfontSize');
@@ -69,14 +71,14 @@ jQuery(document).ready(function($) {
         setTfontSize(TfontSize);
     }
     function setTfontSize(TfontSize) {
-        $('#treeRoot').css('font-size', TfontSize + 'em')
+        $(treeSel).css('font-size', TfontSize + 'em');
         $SetElements
         $('.textsize').html(TfontSize + 'em');
 		$('.rangeTree').val(TfontSize);
     }
-$('input.rangeTree').on('change', function () {
+$('input.rangeTree').on('input change', function () {
     var v = $(this).val();
-    $('#treeRoot').css('font-size', v + 'em')
+    $(treeSel).css('font-size', v + 'em');
     $loadElements
     $('.textsize').html(v + 'em');
     // Save the color in local storage
@@ -88,7 +90,7 @@ $('input.rangeTree').on('change', function () {
 function cleanLocalStorageReloadAll(keys) {
     keys = keys.split(',');
     for (var i = 0; i < keys.length; i++) {
-        delete localStorage[keys[i]];
+        localStorage.removeItem(keys[i]);
     }
     location.reload();
 }
@@ -113,7 +115,7 @@ input.rangeTree {cursor: pointer;}
 	
 	$HideScroll
   	</style>	
-	<div class=\"treerange text-center\"><input class=\"rangeTree\" type=\"range\" value=\"$rVal\" min=\"$minVal\" max=\"$maxVal\" step=\"$Step\" onchange=\"console.log(this.value)\"> $ResetButton $TextSize</div>
+	<div class=\"treerange text-center\"><input class=\"rangeTree\" type=\"range\" value=\"$rVal\" min=\"$minVal\" max=\"$maxVal\" step=\"$Step\"> $ResetButton $TextSize</div>
 	";
     break;
 }
