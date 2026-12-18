@@ -5,7 +5,7 @@
  *
  * @author    Nicola Lambathakis http://www.tattoocms.it/
  * @category    plugin
- * @version    2.0.0
+ * @version    2.0.1
  * @license	 http://www.gnu.org/copyleft/gpl.html GNU Public License (GPL)
  * @internal    @events OnManagerTreePrerender
  * @internal    @properties &minVal= Min value of range:;string;1 &maxVal= Max value of range:;string;2 &rVal= Value of range:;string;1 &Step= Range step:;string;0.05 &showResetButton= Show Reset Button:;list;yes,no;yes &showSize= Show Font Size:;list;yes,no;yes &marginBottom= Margin from Bottom:;string;0px
@@ -68,7 +68,6 @@ $output = <<<HTML
 .zoomtree .zt-plus { font-size: 15px; }
 .zoomtree .rangeTree { flex: 1 1 auto; min-width: 40px; height: 4px; margin: 0; cursor: pointer; accent-color: #3c79c4; }
 .zoomtree .zt-size { min-width: 3.2em; text-align: right; font-variant-numeric: tabular-nums; }
-#treeHolder { padding-bottom: calc(40px + {$marginBottom}) !important; }
 .dark .zoomtree, .darkness .zoomtree { background: #2a2d33; border-top-color: #33363d; color: #a9a9a9; }
 .dark .zoomtree .zt-btn:hover, .darkness .zoomtree .zt-btn:hover { background: #3a3e45; color: #fff; }
 </style>
@@ -106,6 +105,33 @@ jQuery(function (jq) {
         if (save) {
             try { localStorage.setItem(cfg.key, v); } catch (err) {}
         }
+    }
+
+    // L'area che scorre deve finire sopra la barra, cosi' la barra non copre gli ultimi documenti.
+    // Si cerca il contenitore che scorre davvero (#treeHolder in Evo 3, puo' cambiare con ElementsInTree)
+    function scroller() {
+        var el = tree[0] ? tree[0].parentElement : null;
+        while (el && el !== document.body) {
+            var oy = window.getComputedStyle(el).overflowY;
+            if (oy === 'auto' || oy === 'scroll') return el;
+            el = el.parentElement;
+        }
+        return null;
+    }
+    function fit() {
+        var sc = scroller();
+        if (!sc || !bar.is(':visible')) return;
+        var avail = Math.floor(bar[0].getBoundingClientRect().top - sc.getBoundingClientRect().top);
+        if (avail > 50) {
+            sc.style.setProperty('height', avail + 'px', 'important');
+            sc.style.setProperty('max-height', avail + 'px', 'important');
+        }
+    }
+    fit();
+    setTimeout(fit, 500);
+    jq(window).on('resize', fit);
+    if (window.ResizeObserver && jq('#tree').length) {
+        new ResizeObserver(fit).observe(jq('#tree')[0]);
     }
 
     var saved = null;
