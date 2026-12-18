@@ -5,120 +5,124 @@
  *
  * @author    Nicola Lambathakis http://www.tattoocms.it/
  * @category    plugin
- * @version    1.4.0
+ * @version    2.0.0
  * @license	 http://www.gnu.org/copyleft/gpl.html GNU Public License (GPL)
  * @internal    @events OnManagerTreePrerender
- * @internal    @properties &zoomElements= Zoom Elements In Tree :;list;yes,no;no &minVal= Min value of range:;string;1 &maxVal= Max value of range:;string;2 &rVal= Value of range:;string;1 &Step= Range step:;string;0.001 &showResetButton= Show Reset Button:;list;yes,no;yes &showSize= Show Font Size:;list;yes,no;no &marginBottom= Margin from Bottom:;string;20px &HideHscroll= Disable horizontal scrollbar :;list;yes,no;no;;not needed from evo1.4RC2 
+ * @internal    @properties &minVal= Min value of range:;string;1 &maxVal= Max value of range:;string;2 &rVal= Value of range:;string;1 &Step= Range step:;string;0.05 &showResetButton= Show Reset Button:;list;yes,no;yes &showSize= Show Font Size:;list;yes,no;yes &marginBottom= Margin from Bottom:;string;0px
  * @internal    @installset base
  * @internal    @modx_category Admin
  **/
-// run event
 $e = &$modx->event;
-$output ='';
-switch($e->name) {
-case 'OnManagerTreePrerender':
-$minVal = isset($minVal) ? $minVal : '1';
-$maxVal = isset($maxVal) ? $maxVal : '2';
-$rVal = isset($rVal) ? $rVal : '1';
-$Step = isset($Step) ? $Step : '0.001';
-$marginBottom = isset($marginBottom) ? $marginBottom : '20px';
-$showResetButton = isset($showResetButton) ? $showResetButton : 'yes';
-$showSize = isset($showSize) ? $showSize : 'no';
-$HideHscroll = isset($HideHscroll) ? $HideHscroll : 'no';
-$zoomElements = isset($zoomElements) ? $zoomElements : 'no';
-$ResetButton = '';
-$TextSize = '';
-$HideScroll = '';
-$SetElements = '';
-$loadElements = '';
-if ($showResetButton == 'yes') {
-$ResetButton = '<a href="javascript:;" onclick="cleanLocalStorageReloadAll(\'my_evo_TfontSize\')" class="resetTree"><i class="fa fa-refresh"></i></a>';
-}
-if ($showSize == 'yes') {
-$TextSize = '<span class="textsize"></span>';
-}
-if ($HideHscroll == 'yes') {
-$HideScroll = '#treeHolder, .ElementsInTree #tree .tab-page .panel-group .panel, .ElementsInTree #tree #tabDoc.tab-page>div {overflow-x: hidden!important;}
-a.node{overflow-x: hidden; text-overflow: ellipsis;}';
-}
-if ($zoomElements == 'yes') {
-$SetElements = "
-		$('#tabTemp').css('font-size', TfontSize + 'em')
-		$('#tabTV').css('font-size', TfontSize + 'em')
-		$('#tabCH').css('font-size', TfontSize + 'em')
-		$('#tabSN').css('font-size', TfontSize + 'em')
-		$('#tabPL').css('font-size', TfontSize + 'em')
-		$('#tabMD').css('font-size', TfontSize + 'em')";
-$loadElements = "
-	    $('#tabTemp').css('font-size', v + 'em')
-	    $('#tabTV').css('font-size', v + 'em')
-	    $('#tabCH').css('font-size', v + 'em')
-	    $('#tabSN').css('font-size', v + 'em')
-	    $('#tabPL').css('font-size', v + 'em')
-	    $('#tabMD').css('font-size', v + 'em')";
+if ($e->name !== 'OnManagerTreePrerender') {
+    return;
 }
 
-$output = "
-<script>
-jQuery(document).ready(function($) {
-    // Evo 1.4: #treeRoot - Evo 3.x: #treeRoot0 (solo la radice: i sotto-nodi .treeRoot ereditano)
-    var treeSel = '#treeRoot, #treeRoot0';
-     var TfontSize;
-    // Get text size
-    var my_evo_TfontSize = localStorage.getItem('my_evo_TfontSize');
-    if (my_evo_TfontSize) {
-        TfontSize = my_evo_TfontSize;
-        setTfontSize(TfontSize);
-    }
-    function setTfontSize(TfontSize) {
-        $(treeSel).css('font-size', TfontSize + 'em');
-        $SetElements
-        $('.textsize').html(TfontSize + 'em');
-		$('.rangeTree').val(TfontSize);
-    }
-$('input.rangeTree').on('input change', function () {
-    var v = $(this).val();
-    $(treeSel).css('font-size', v + 'em');
-    $loadElements
-    $('.textsize').html(v + 'em');
-    // Save the color in local storage
-    TfontSize = $(this).val();
-    localStorage.setItem('my_evo_TfontSize', TfontSize);
-});
-});
-//clear Local Storage and reload all frames
-function cleanLocalStorageReloadAll(keys) {
-    keys = keys.split(',');
-    for (var i = 0; i < keys.length; i++) {
-        localStorage.removeItem(keys[i]);
-    }
-    location.reload();
+$minVal          = isset($minVal) ? (float) $minVal : 1;
+$maxVal          = isset($maxVal) ? (float) $maxVal : 2;
+$rVal            = isset($rVal) ? (float) $rVal : 1;
+$Step            = isset($Step) ? (float) $Step : 0.05;
+$showResetButton = isset($showResetButton) ? $showResetButton : 'yes';
+$showSize        = isset($showSize) ? $showSize : 'yes';
+$marginBottom    = isset($marginBottom) ? $marginBottom : '0px';
+$marginBottom    = preg_match('/^\d+(\.\d+)?(px|em|rem|%)?$/', trim($marginBottom)) ? trim($marginBottom) : '0px';
+if ($Step <= 0) {
+    $Step = 0.05;
 }
-</script>
+
+$cfg = json_encode([
+    'min'  => $minVal,
+    'max'  => $maxVal,
+    'def'  => $rVal,
+    'step' => $Step,
+    'key'  => 'my_evo_TfontSize',
+]);
+
+$ResetButton = '';
+if ($showResetButton == 'yes') {
+    $ResetButton = '<button type="button" class="zt-btn zt-reset" title="Reset"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button>';
+}
+$TextSize = '';
+if ($showSize == 'yes') {
+    $TextSize = '<span class="zt-size"></span>';
+}
+
+$output = <<<HTML
 <style>
-input.rangeTree {cursor: pointer;}
-	.treerange {
-	position: absolute;
-	left: 10px;
-    bottom: $marginBottom;
-	height:40px;
-	width:90%;
-	z-index:999999;
-	opacity:0.5;
-	transition: all;
-	-webkit-transition-duration: 2s; /* Safari */
-    transition-duration: 2s;}
-	.treerange:hover {
-	opacity:1;}
-	.resetTree {font-size:10px;display:inline-block;vertical-align:top;padding:3px 6px;}
-	.textsize {font-size:11px;display:inline-block;vertical-align:top;padding:3px 0;}
-	
-	$HideScroll
-  	</style>	
-	<div class=\"treerange text-center\"><input class=\"rangeTree\" type=\"range\" value=\"$rVal\" min=\"$minVal\" max=\"$maxVal\" step=\"$Step\"> $ResetButton $TextSize</div>
-	";
-    break;
+.zoomtree {
+    position: absolute; left: 0; right: 0; bottom: {$marginBottom}; z-index: 10;
+    display: flex; align-items: center; gap: .35rem;
+    height: 30px; padding: 0 .5rem;
+    background: #dfdfdf; border-top: 1px solid #cfd2d6; color: #555;
+    font-size: 12px; line-height: 1; white-space: nowrap;
+    opacity: .7; transition: opacity .2s;
 }
+.zoomtree:hover, .zoomtree:focus-within { opacity: 1; }
+.zoomtree .zt-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 22px; height: 22px; padding: 0 4px;
+    border: 0; border-radius: 3px; background: transparent; color: inherit;
+    font-family: Georgia, serif; font-weight: bold; cursor: pointer;
+}
+.zoomtree .zt-btn:hover { background: rgba(0,0,0,.08); color: #000; }
+.zoomtree .zt-minus { font-size: 10px; }
+.zoomtree .zt-plus { font-size: 15px; }
+.zoomtree .rangeTree { flex: 1 1 auto; min-width: 40px; height: 4px; margin: 0; cursor: pointer; accent-color: #3c79c4; }
+.zoomtree .zt-size { min-width: 3.2em; text-align: right; font-variant-numeric: tabular-nums; }
+#treeHolder { padding-bottom: calc(40px + {$marginBottom}) !important; }
+.dark .zoomtree, .darkness .zoomtree { background: #2a2d33; border-top-color: #33363d; color: #a9a9a9; }
+.dark .zoomtree .zt-btn:hover, .darkness .zoomtree .zt-btn:hover { background: #3a3e45; color: #fff; }
+</style>
+<div class="zoomtree">
+    <button type="button" class="zt-btn zt-minus" title="-">A</button>
+    <input class="rangeTree" type="range" value="{$rVal}" min="{$minVal}" max="{$maxVal}" step="{$Step}">
+    <button type="button" class="zt-btn zt-plus" title="+">A</button>
+    {$TextSize}
+    {$ResetButton}
+</div>
+<script>
+jQuery(function (jq) {
+    var cfg = {$cfg};
+    // Evo 1.4: #treeRoot - Evo 3.x: #treeRoot0 (solo la radice: i sotto-nodi .treeRoot ereditano)
+    var tree = jq('#treeRoot, #treeRoot0');
+    var bar = jq('.zoomtree');
+    var range = bar.find('.rangeTree');
+
+    // fuori da #treeHolder la barra non scorre insieme all'albero
+    if (jq('#tree').length) {
+        bar.appendTo('#tree');
+    }
+
+    function clamp(v) {
+        v = parseFloat(v);
+        if (isNaN(v)) v = cfg.def;
+        return Math.min(cfg.max, Math.max(cfg.min, v));
+    }
+
+    function apply(v, save) {
+        v = clamp(v);
+        tree.css('font-size', v + 'em');
+        range.val(v);
+        bar.find('.zt-size').text(Math.round(v * 100) + '%');
+        if (save) {
+            try { localStorage.setItem(cfg.key, v); } catch (err) {}
+        }
+    }
+
+    var saved = null;
+    try { saved = localStorage.getItem(cfg.key); } catch (err) {}
+    apply(saved !== null ? saved : cfg.def, false);
+
+    range.on('input change', function () { apply(this.value, true); });
+    bar.find('.zt-minus').on('click', function () { apply(clamp(range.val()) - cfg.step * 2, true); });
+    bar.find('.zt-plus').on('click', function () { apply(clamp(range.val()) + cfg.step * 2, true); });
+    bar.find('.zt-reset').on('click', function () {
+        try { localStorage.removeItem(cfg.key); } catch (err) {}
+        apply(cfg.def, false);
+    });
+});
+</script>
+HTML;
+
 $e->output($output);
 return;
 ?>
