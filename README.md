@@ -1,4 +1,4 @@
-# ZoomTree-Plugin 1.4.0 for Evolution cms 1.4.x 1.3.x
+# ZoomTree-Plugin 1.4.0 for Evolution cms 1.4.x 3.x
 
 
 Been building with Evolution CMS since the days of MODX Evo 0.9? Squinting at the resource tree like it's the fine print on a contract? You're not alone, and you don't need new glasses. You need ZoomTree.
