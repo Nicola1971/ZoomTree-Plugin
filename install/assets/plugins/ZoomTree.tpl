@@ -5,7 +5,7 @@
  *
  * @author    Nicola Lambathakis http://www.tattoocms.it/
  * @category    plugin
- * @version    2.0.1
+ * @version    2.0.2
  * @license	 http://www.gnu.org/copyleft/gpl.html GNU Public License (GPL)
  * @internal    @events OnManagerTreePrerender
  * @internal    @properties &minVal= Min value of range:;string;1 &maxVal= Max value of range:;string;2 &rVal= Value of range:;string;1 &Step= Range step:;string;0.05 &showResetButton= Show Reset Button:;list;yes,no;yes &showSize= Show Font Size:;list;yes,no;yes &marginBottom= Margin from Bottom:;string;0px
@@ -68,6 +68,7 @@ $output = <<<HTML
 .zoomtree .zt-plus { font-size: 15px; }
 .zoomtree .rangeTree { flex: 1 1 auto; min-width: 40px; height: 4px; margin: 0; cursor: pointer; accent-color: #3c79c4; }
 .zoomtree .zt-size { min-width: 3.2em; text-align: right; font-variant-numeric: tabular-nums; }
+.zt-scroll::after { content: ''; display: block; clear: both; height: var(--zt-pad, 50px); }
 .dark .zoomtree, .darkness .zoomtree { background: #2a2d33; border-top-color: #33363d; color: #a9a9a9; }
 .dark .zoomtree .zt-btn:hover, .darkness .zoomtree .zt-btn:hover { background: #3a3e45; color: #fff; }
 </style>
@@ -107,32 +108,31 @@ jQuery(function (jq) {
         }
     }
 
-    // L'area che scorre deve finire sopra la barra, cosi' la barra non copre gli ultimi documenti.
-    // Si cerca il contenitore che scorre davvero (#treeHolder in Evo 3, puo' cambiare con ElementsInTree)
-    function scroller() {
-        var el = tree[0] ? tree[0].parentElement : null;
-        while (el && el !== document.body) {
-            var oy = window.getComputedStyle(el).overflowY;
-            if (oy === 'auto' || oy === 'scroll') return el;
-            el = el.parentElement;
+    // Spazio in fondo a ogni contenitore che scorre dentro l'albero (albero risorse, schede e pannelli di ElementsInTree),
+    // calcolato in modo che l'ultimo elemento possa sempre salire sopra la barra.
+    var treeBox = document.getElementById('tree') || document.body;
+    function pad(el) {
+        if (!el || el === bar[0] || !treeBox.contains(el)) return;
+        var h = bar.outerHeight() + parseFloat(bar.css('bottom') || 0) + 10;
+        if (el.offsetParent !== null) {
+            var gap = el.getBoundingClientRect().bottom - bar[0].getBoundingClientRect().top;
+            h = Math.max(0, gap) + 10;
         }
-        return null;
+        el.classList.add('zt-scroll');
+        el.style.setProperty('--zt-pad', Math.ceil(h) + 'px');
     }
-    function fit() {
-        var sc = scroller();
-        if (!sc || !bar.is(':visible')) return;
-        var avail = Math.floor(bar[0].getBoundingClientRect().top - sc.getBoundingClientRect().top);
-        if (avail > 50) {
-            sc.style.setProperty('height', avail + 'px', 'important');
-            sc.style.setProperty('max-height', avail + 'px', 'important');
-        }
+    function padAll() {
+        jq('#treeHolder, #tabDoc > div, #tree .tab-page .panel-group .panel').each(function () {
+            var oy = window.getComputedStyle(this).overflowY;
+            if (oy === 'auto' || oy === 'scroll') pad(this);
+        });
     }
-    fit();
-    setTimeout(fit, 500);
-    jq(window).on('resize', fit);
-    if (window.ResizeObserver && jq('#tree').length) {
-        new ResizeObserver(fit).observe(jq('#tree')[0]);
-    }
+    padAll();
+    setTimeout(padAll, 800);
+    jq(window).on('resize', padAll);
+    // qualsiasi altro contenitore che scorre riceve lo spazio al primo scroll
+    treeBox.addEventListener('scroll', function (ev) { pad(ev.target); }, true);
+    treeBox.addEventListener('click', function () { setTimeout(padAll, 50); }, true);
 
     var saved = null;
     try { saved = localStorage.getItem(cfg.key); } catch (err) {}
