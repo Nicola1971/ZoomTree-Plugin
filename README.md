@@ -1,4 +1,4 @@
-# ZoomTree-Plugin 1.4.0 for Evolution cms
+# ZoomTree-Plugin 1.4.0 for Evolution cms 1.4.x 1.3.x
 Zoom Tree plugin adds a small input range to zoom resource tree
 
 more info and instructions: https://www.tattoocms.it/extras/plugins/zoomtree.html
